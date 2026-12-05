@@ -7,19 +7,29 @@
   },
   "AllowedHosts": "*",
 
-  "ConnectionStrings": {
-    "Redis": "localhost:6379",
-    "Default": "Server=localhost,1433;Database=SamagraDb;User Id=sa;Password=<sql-password>;TrustServerCertificate=True",
-    "VectorDb": "Host=localhost;Port=5432;Database=samagra_vectors;Username=postgres;Password=<pg-password>",
-    "BlobStorage": "<azure-storage-connection-string>",
-    "ServiceBus": "<azure-service-bus-connection-string>"
+  "KeyVault": {
+    "//": "Saare secrets Azure Key Vault se aate hain, is file se NAHI. Isliye neeche koi password/key/connection string nahi hai - us jagah kuch likhne ki zaroorat nahi.",
+    "//naming": "Vault secret ke naam ka '--' config ka ':' ban jata hai, matlab ConnectionStrings--Default -> ConnectionStrings:Default. Code waise hi GetConnectionString(\"Default\") padhta hai.",
+    "//required-secrets": [
+      "ConnectionStrings--Default",
+      "ConnectionStrings--VectorDb",
+      "ConnectionStrings--BlobStorage",
+      "ConnectionStrings--ServiceBus",
+      "Jwt--SigningKey",
+      "ApplicationInsights--ConnectionString",
+      "Ai--ApiKey",
+      "Cosmos--Endpoint",
+      "Cosmos--Key",
+      "Cosmos--DatabaseName"
+    ],
+    "//access": "Local pe `az login`; Azure pe App Service ki managed identity. Dono identity ko vault pe 'Key Vault Secrets User' role chahiye.",
+    "//optional": "Uri khali chhoda to provider skip ho jata hai aur app sirf is file se chalta hai - CI aur unit test ke liye.",
+    "Uri": "<key-vault-uri>"
   },
 
-  "Cosmos": {
-    "//": "Cosmos DB NoSQL (Core) API - free-tier account, infra/terraform se banta hai.",
-    "Endpoint": "<cosmos-account-uri>",
-    "Key": "<cosmos-primary-key>",
-    "DatabaseName": "samagra"
+  "ConnectionStrings": {
+    "//": "Default / VectorDb / BlobStorage / ServiceBus vault se aate hain. Redis mein koi credential nahi, isliye yahin rehta hai.",
+    "Redis": "localhost:6379"
   },
 
   "Messaging": {
@@ -37,15 +47,13 @@
     "MaxFileSizeBytes": 104857600
   },
   "Jwt": {
+    "//": "SigningKey vault se aata hai (Jwt--SigningKey). Baaki teen secret nahi hain.",
     "Issuer": "samagra",
     "Audience": "samagra-api",
-    "SigningKey": "<long-random-string-32-chars-minimum>",
     "ExpiryMinutes": 60
   },
-  "ApplicationInsights": {
-    "ConnectionString": "<application-insights-connection-string>"
-  },
   "Ai": {
+    "//": "ApiKey vault se aata hai (Ai--ApiKey). Endpoint secret nahi hai, isliye yahin.",
     "Provider": "Ollama",
     "VectorTable": "document_chunks",
     "Ollama": {
@@ -55,7 +63,6 @@
       "VectorTable": "document_chunks_768"
     },
     "Endpoint": "<azure-openai-endpoint>",
-    "ApiKey": "<azure-openai-api-key>",
     "ChatModel": "gpt-4.1-mini",
     "EmbeddingModel": "text-embedding-3-small",
     "DailyBudgetPerUserUsd": 0.10,
