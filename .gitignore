@@ -21,3 +21,30 @@ dist/
 **/appsettings.json
 **/appsettings.Development.json
 **/local.settings.json
+
+# Any other environment file (.env.local pehle se upar hai, yeh baaki sab ke liye)
+.env
+.env.*
+!.env.example
+
+# Secret-ish config jo future mein aa sakti hai
+secrets.json
+**/appsettings.*.local.json
+**/appsettings.Production.json
+**/appsettings.Staging.json
+
+# Certificates / private keys - inme private material hota hai
+*.pfx
+*.p12
+*.pem
+*.key
+*.publishsettings
+
+# Terraform: saved plan files. Pipeline inhe EXACTLY in naamon se likhta
+# hai (tfplan / tfplan.txt) aur `*.tfplan` pattern inhe pakadta NAHI hai -
+# binary plan ke andar resource values aa sakti hain.
+tfplan
+tfplan.txt
+*.tfplan
+*.tfstate
+*.tfstate.*
