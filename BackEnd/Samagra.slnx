@@ -1,6 +1,13 @@
 <Solution>
   <Folder Name="/tests/">
     <Project Path="tests/Samagra.Application.Tests/Samagra.Application.Tests.csproj" />
+    <Project Path="tests/Shipping.Tests/Shipping.Tests.csproj" />
+  </Folder>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="BuildingBlocks/Samagra.Contracts/Samagra.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/Services/">
+    <Project Path="Services/Shipping/Shipping.API/Shipping.API.csproj" />
   </Folder>
   <Project Path="Samagra.AI/Samagra.AI.csproj" />
   <Project Path="Samagra.AiEval/Samagra.AiEval.csproj" />

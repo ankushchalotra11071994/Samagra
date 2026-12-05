@@ -1,0 +1,18 @@
+# Downloaded provider plugins - large, machine-specific, re-created by `terraform init`
+.terraform/
+
+# State files: they contain real resource IDs and often secrets. NEVER commit.
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Variable files with real values (keep *.tfvars.example tracked instead)
+*.auto.tfvars
+secrets.tfvars
+
+# Saved plan files (binary, can contain secrets)
+*.tfplan
+
+# aztfexport ka scratch dump - unrelated resources, hardcoded
+# subscription id aur state backups. Repo mein nahi chahiye.
+imported/

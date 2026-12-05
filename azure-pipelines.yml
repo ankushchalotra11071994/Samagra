@@ -15,6 +15,9 @@ pool:
 variables:
   buildConfiguration: 'Release'
   solution: 'BackEnd/Samagra.slnx'
+  terraformVersion: '1.9.8'      # pinned - agent image ka terraform chupke se badal sakta hai
+  terraformDir: 'infra/terraform'
+  azureSubscription: 'azure-connection'   # Azure DevOps ka service connection
 
 stages:
 # ─── STAGE 1: CI - Build & Test .NET ───
@@ -61,7 +64,113 @@ stages:
       inputs:
         targetPath: '$(Build.ArtifactStagingDirectory)/api'
         artifact: 'api-drop'
-        # ─── STAGE 2: Docker image build + push ───
+
+# ─── STAGE 2: Terraform - infra plan / apply ───
+# PR pe sirf plan (artifact mein save hota hai), main pe wahi saved
+# plan apply hota hai. Build_DotNet ke saath parallel chalta hai.
+#
+# Pehli baar chalane se pehle infra/terraform/bootstrap-backend.sh
+# chalana zaroori hai, aur 'azure-connection' ke service principal ko
+# state storage account pe "Storage Blob Data Contributor" chahiye -
+# warna terraform init 403 dega.
+- stage: Infra
+  displayName: 'Terraform (plan / apply)'
+  jobs:
+  - job: TerraformPlan
+    displayName: 'Validate & plan'
+    steps:
+    - template: .azure/steps-install-terraform.yml
+
+    # Formatting check. continueOnError: build fail nahi karega, bas
+    # warning dikhega - main.tf mein filhaal thodi stray indentation hai.
+    # Saaf karne ke baad `terraform fmt` chalao aur yeh blocking kar do.
+    - script: terraform fmt -check -recursive -diff
+      displayName: 'terraform fmt -check (warning only)'
+      workingDirectory: '$(terraformDir)'
+      continueOnError: true
+
+    - task: AzureCLI@2
+      displayName: 'terraform init + validate + plan'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        workingDirectory: '$(terraformDir)'
+        # Task az ko service principal se login kar deta hai; azurerm
+        # provider aur backend dono wahi CLI credential utha lete hain.
+        inlineScript: |
+          set -euo pipefail
+          # Backticks jaanbujh ke: Azure DevOps $(...) ko apna variable
+          # macro samajhta hai, bash ka command substitution nahi.
+          export ARM_SUBSCRIPTION_ID="`az account show --query id -o tsv`"
+
+          terraform init -input=false
+          terraform validate
+          terraform plan -input=false -lock-timeout=5m -out=tfplan
+
+          # Plan ko insaan ke padhne layak bhi save karo, review ke liye.
+          terraform show -no-color tfplan > tfplan.txt
+          echo '--- PLAN ---'
+          cat tfplan.txt
+
+    # Saved plan binary. Isme resource ki values ho sakti hain, to
+    # artifact retention/access wahi rakho jo baaki pipeline ka hai.
+    - task: PublishPipelineArtifact@1
+      displayName: 'Upload plan'
+      inputs:
+        targetPath: '$(terraformDir)/tfplan'
+        artifact: 'tfplan'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Upload readable plan'
+      inputs:
+        targetPath: '$(terraformDir)/tfplan.txt'
+        artifact: 'tfplan-txt'
+
+  - job: TerraformApply
+    displayName: 'Apply (sirf main branch)'
+    dependsOn: TerraformPlan
+    # PR pe apply nahi. Sirf main mein push hone pe.
+    condition: >
+      and(
+        succeeded(),
+        ne(variables['Build.Reason'], 'PullRequest'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    steps:
+    - checkout: self
+
+    - template: .azure/steps-install-terraform.yml
+
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download plan'
+      inputs:
+        artifact: 'tfplan'
+        path: '$(terraformDir)'
+
+    - task: AzureCLI@2
+      displayName: 'terraform apply (saved plan)'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        workingDirectory: '$(terraformDir)'
+        inlineScript: |
+          set -euo pipefail
+          # Backticks jaanbujh ke: Azure DevOps $(...) ko apna variable
+          # macro samajhta hai, bash ka command substitution nahi.
+          export ARM_SUBSCRIPTION_ID="`az account show --query id -o tsv`"
+
+          # Apply ke liye bhi init chahiye - naya agent hai, .terraform/
+          # yahan maujood nahi.
+          terraform init -input=false
+
+          # Wahi plan apply hota hai jo review hua tha. Agar beech mein
+          # state badal gaya, terraform yahan fail karega - yeh jaanbujh
+          # ke hai, chupke se kuch aur apply na ho jaye.
+          terraform apply -input=false -lock-timeout=5m -auto-approve tfplan
+
+# ─── STAGE 3: Docker image build + push ───
 - stage: Docker
   displayName: 'Docker Build & Push'
   dependsOn: Build_DotNet
@@ -81,10 +190,13 @@ stages:
           $(Build.BuildId)
           latest
 
-# ─── STAGE 3: Deploy to Azure Web App ───
+# ─── STAGE 4: Deploy to Azure Web App ───
 - stage: Deploy
   displayName: 'Deploy to Azure'
-  dependsOn: Docker
+  # Infra bhi - jo infra mojood nahi uspe app deploy karne ka fayda nahi.
+  dependsOn:
+    - Docker
+    - Infra
   condition: succeeded()
   jobs:
   - job: DeployJob

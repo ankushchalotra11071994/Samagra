@@ -15,6 +15,21 @@
     "ServiceBus": "<azure-service-bus-connection-string>"
   },
 
+  "Cosmos": {
+    "//": "Cosmos DB NoSQL (Core) API - free-tier account, infra/terraform se banta hai.",
+    "Endpoint": "<cosmos-account-uri>",
+    "Key": "<cosmos-primary-key>",
+    "DatabaseName": "samagra"
+  },
+
+  "Messaging": {
+    "//": "Shipping service queues. The monolith publishes the first two and consumes the last two.",
+    "OrderConfirmedQueue": "order-confirmed",
+    "OrderCancelledQueue": "order-cancelled",
+    "ShipmentDispatchedQueue": "shipment-dispatched",
+    "ShipmentDeliveredQueue": "shipment-delivered"
+  },
+
   "BulkImport": {
     "ContainerName": "bulk-imports",
     "QueueName": "bulk-imports",

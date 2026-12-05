@@ -1,0 +1,29 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+
+  "ConnectionStrings": {
+    "//": "Shipping owns this database. It must NOT be SamagraDb.",
+    "Shipping": "Server=localhost,1433;Database=SamagraShipping;User Id=sa;Password=<sql-password>;TrustServerCertificate=True",
+    "ServiceBus": "<azure-service-bus-connection-string>"
+  },
+
+  "Jwt": {
+    "//": "Must match the monolith's Jwt section exactly, or its cookies won't validate here.",
+    "Issuer": "samagra",
+    "Audience": "samagra-api",
+    "SigningKey": "<same-long-random-string-as-the-monolith>"
+  },
+
+  "Messaging": {
+    "OrderConfirmedQueue": "order-confirmed",
+    "OrderCancelledQueue": "order-cancelled",
+    "ShipmentDispatchedQueue": "shipment-dispatched",
+    "ShipmentDeliveredQueue": "shipment-delivered"
+  }
+}
