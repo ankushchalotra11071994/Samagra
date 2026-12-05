@@ -1,4 +1,5 @@
 using System.Text;
+using Azure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,43 @@ using samagra.API.Filters;
 using Samagra.API.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ─── Azure Key Vault ───
+// Secrets vault se aate hain, appsettings.json se nahi. Yeh provider sabse
+// pehle add hota hai par config chain mein BAAD mein aata hai, isliye vault
+// ki value appsettings.json ko override karti hai.
+//
+// Naam ka "--" automatically ":" ban jata hai (default KeyVaultSecretManager),
+// matlab vault ka ConnectionStrings--Default -> ConnectionStrings:Default.
+// Isliye GetConnectionString("Default") waise hi kaam karta hai - neeche ka
+// koi bhi code badalna nahi pada.
+//
+// DefaultAzureCredential: local pe `az login`, App Service pe managed
+// identity. Dono ko vault pe "Key Vault Secrets User" role chahiye.
+//
+// KeyVault:Uri set nahi hai to yeh skip ho jata hai - CI aur unit test
+// Azure ke bina chal jate hain.
+var keyVaultUri = builder.Configuration["KeyVault:Uri"];
+if (!string.IsNullOrWhiteSpace(keyVaultUri))
+{
+    var credentialOptions = new DefaultAzureCredentialOptions();
+
+    // Development mein managed-identity probe MAT karo. DefaultAzureCredential
+    // ManagedIdentityCredential ko `az login` se PEHLE try karta hai, aur woh
+    // Azure IMDS (169.254.169.254) pe call maarta hai. Laptop pe woh address
+    // packet chupchap drop karta hai - connection refuse nahi hota, bas
+    // SYN_SENT mein latka rehta hai - to app startup pe hi hang ho jati hai.
+    // Azure ke andar yeh dono chahiye, isliye sirf local pe band karte hain.
+    if (builder.Environment.IsDevelopment())
+    {
+        credentialOptions.ExcludeManagedIdentityCredential = true;
+        credentialOptions.ExcludeWorkloadIdentityCredential = true;
+    }
+
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(keyVaultUri),
+        new DefaultAzureCredential(credentialOptions));
+}
 
 // Add services to the container.
 

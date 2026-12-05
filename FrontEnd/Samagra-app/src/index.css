@@ -40,6 +40,13 @@
   --color-accent-600: #a97415;
   --color-accent-700: #7f570f;
 
+  /* Auth — sirf login screen ka panel: gehre navy se azure tak.
+     Baaki app brand-* green hi use karta hai, isliye yeh alag rakhe hain. */
+  --color-auth-base: #081c38;
+  --color-auth-mid: #11386e;
+  --color-auth-edge: #1759ab;
+  --color-auth-glow: #4c9dff;
+
   /* Status */
   --color-danger-50: #fdf3f2;
   --color-danger-200: #f6cfca;

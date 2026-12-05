@@ -71,7 +71,17 @@ export default function Login() {
       className="grid min-h-screen bg-canvas lg:grid-cols-[1.1fr_1fr]"
     >
       {/* Left brand panel — hidden on small screens */}
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-brand-700 p-12 text-white">
+      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-linear-to-br from-auth-base via-auth-mid to-auth-edge p-12 text-white">
+        {/* Azure bloom — flat panel ko depth deta hai, gradient ke upar */}
+        <div
+          className="pointer-events-none absolute -right-24 -top-32 h-[28rem] w-[28rem] rounded-full bg-auth-glow opacity-20 blur-[100px]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-40 -left-20 h-[24rem] w-[24rem] rounded-full bg-auth-base opacity-60 blur-[90px]"
+          aria-hidden="true"
+        />
+
         {/* Shelf-grid motif: reads as a product catalog */}
         <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true">
           <div className="grid h-full grid-cols-6 gap-4 p-8">
