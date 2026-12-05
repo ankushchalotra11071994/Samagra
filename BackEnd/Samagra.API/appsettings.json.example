@@ -32,6 +32,11 @@
     "Redis": "localhost:6379"
   },
 
+  "Cosmos": {
+    "//": "Product reviews Cosmos DB (NoSQL API) mein rehte hain, SQL mein nahi. Endpoint / Key / DatabaseName vault se aate hain (Cosmos--*). Container ka naam secret nahi, isliye yahin.",
+    "ReviewsContainer": "reviews"
+  },
+
   "Messaging": {
     "//": "Shipping service queues. The monolith publishes the first two and consumes the last two.",
     "OrderConfirmedQueue": "order-confirmed",

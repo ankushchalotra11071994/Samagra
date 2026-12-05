@@ -10,6 +10,7 @@ using Samagra.Infrastructure.BulkImport;
 using Samagra.Infrastructure.Data;
 using Samagra.Infrastructure.Identity;
 using Samagra.Infrastructure.Repositories;
+using Samagra.Infrastructure.Reviews;
 using Samagra.AI;
 using Samagra.API.ExceptionHandlers; 
 using Samagra.API.Middleware;
@@ -105,6 +106,11 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAddressRepository, AddressRepository>();
 builder.Services.AddScoped<ISavedCardRepository, SavedCardRepository>();
+
+// Reviews Cosmos DB mein hain, SQL mein nahi. Client singleton hai par
+// Endpoint/Key pehli baar use pe check hote hain - bina Cosmos config ke
+// baaki API chalti rehti hai.
+builder.Services.AddCosmosReviews(builder.Configuration);
 builder.Services.AddScoped<IAiUsageRecorder, AiUsageRecorder>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplicationInsightsTelemetry();
