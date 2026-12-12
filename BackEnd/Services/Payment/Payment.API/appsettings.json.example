@@ -1,0 +1,21 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+
+  "ConnectionStrings": {
+    "//": "Payment owns this database. It must NOT be SamagraDb.",
+    "Payment": "Server=localhost,1433;Database=SamagraPayments;User Id=sa;Password=<sql-password>;TrustServerCertificate=True"
+  },
+
+  "Jwt": {
+    "//": "Must match the monolith's Jwt section exactly, or its cookies won't validate here.",
+    "Issuer": "samagra",
+    "Audience": "samagra-api",
+    "SigningKey": "<same-long-random-string-as-the-monolith>"
+  }
+}
