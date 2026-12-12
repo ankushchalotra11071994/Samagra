@@ -25,7 +25,9 @@ public class Payment
     public decimal  Amount        { get; set; }
     public string   Currency      { get; set; } = "INR";
 
-    public string   Status        { get; set; } = PaymentStatuses.Pending;
+    // private set — status sirf MarkSucceeded/MarkFailed se badalta hai, taaki
+    // PaymentStatuses.CanMove() ki transition table asal mein lagu ho.
+    public string   Status        { get; private set; } = PaymentStatuses.Pending;
     public string   PaymentMethod { get; set; } = "UPI";
 
     // Card se pay kiya ho to sirf aakhri 4 digits — poora number kahin store nahi hota
@@ -42,6 +44,25 @@ public class Payment
 
     // SUCCESS/FAILED/REFUNDED ho jane ka waqt. PENDING tak null.
     public DateTime? CompletedAt  { get; set; }
+
+    public void MarkSucceeded(DateTime at) => MoveTo(PaymentStatuses.Success, at);
+
+    public void MarkFailed(string reason, DateTime at)
+    {
+        // Reason MoveTo ke BAAD set hota hai: galat transition par entity
+        // chhedi hui nahi rehti (warna SUCCESS row par reason chipak jaata).
+        MoveTo(PaymentStatuses.Failed, at);
+        FailureReason = reason;
+    }
+
+    private void MoveTo(string to, DateTime at)
+    {
+        if (!PaymentStatuses.CanMove(Status, to))
+            throw new InvalidOperationException($"Payment {Id}: {Status} -> {to} not allowed.");
+
+        Status      = to;
+        CompletedAt = at;
+    }
 }
 
 /// <summary>

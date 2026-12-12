@@ -35,6 +35,18 @@ namespace Payment.API.Endpoints;
 // Status client se nahi aata — nayi payment hamesha PENDING se shuru hoti hai.
 // BuyerId bhi body mein nahi hai: wo token se aata hai (monolith ka same niyam).
 
+// TODO(security): OrderId aur Amount client se aate hain, aur gateway abhi
+// hardcoded success hai — matlab ye endpoint kisi bhi order ka, kisi bhi amount
+// ka SUCCESS payment bana sakta hai. Payment Orders ka database padh nahi sakta,
+// isliye yahan verify karna mumkin bhi nahi. Asli fix messaging phase mein:
+// PaymentRequested event (monolith publish karega, jo Orders padh sakta hai)
+// payment banane ka EKLA rasta ban jayega, aur amount wahan se authoritative
+// aayega. Tab tak POST Admin-only hai.
+//
+// Us gating ka ek side effect: BuyerId token se aata hai, to admin-created row
+// par admin ka id chadhta hai — buyer apni us payment ko GET /{id} se padh nahi
+// paayega (ownership check BuyerId par hai). Jaanbujh ke aise chhoda hai,
+// kyunki ye raasta event aane par hat jaayega.
 public record CreatePaymentRequest(
     Guid    OrderId,
     decimal Amount,
@@ -60,13 +72,16 @@ public static class PaymentEndpoints
 {
     public static RouteGroupBuilder MapPaymentEndpoints(this IEndpointRouteBuilder routes)
     {
-        // Poora group [Authorize] — monolith ke PaymentsController jaisa. Role
-        // nahi lagaya: buyer apni payment banata aur padhta hai, admin kisi ki bhi.
+        // Group [Authorize] — monolith ke PaymentsController jaisa. GET par role
+        // nahi: buyer apni payment padhta hai, admin kisi ki bhi.
         var group = routes.MapGroup("/api/payments")
             .WithTags("Payments")
             .RequireAuthorization();
 
-        group.MapPost("", CreateAsync);
+        // POST Admin-only hai — stopgap, jab tak create karne ka rasta
+        // PaymentRequested event nahi ban jaata. Dekho CreatePaymentRequest
+        // ke upar ka TODO(security).
+        group.MapPost("", CreateAsync).RequireAuthorization(p => p.RequireRole("Admin"));
         group.MapGet("/{id:guid}", GetByIdAsync);
 
         return group;
@@ -109,7 +124,6 @@ public static class PaymentEndpoints
             BuyerId       = buyerId,
             Amount        = request.Amount,
             Currency      = currency,
-            Status        = Domain.PaymentStatuses.Pending,
             PaymentMethod = request.PaymentMethod.Trim().ToUpperInvariant(),
             CardLast4     = request.CardLast4?.Trim(),
             CreatedAt     = now
@@ -121,9 +135,8 @@ public static class PaymentEndpoints
         // Asli gateway lagne par uska token/reference ProviderReference mein aayega, PAN kabhi nahi.
         var isSuccess = true; // abhi hardcode — baad mein gateway lagayenge
 
-        payment.Status        = isSuccess ? Domain.PaymentStatuses.Success : Domain.PaymentStatuses.Failed;
-        payment.FailureReason = isSuccess ? null : "Gateway declined the charge.";
-        payment.CompletedAt   = now;
+        if (isSuccess) payment.MarkSucceeded(now);
+        else payment.MarkFailed("Gateway declined the charge.", now);
 
         try
         {

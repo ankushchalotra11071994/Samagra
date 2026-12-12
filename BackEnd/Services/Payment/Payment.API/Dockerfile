@@ -1,10 +1,12 @@
- # Build context: BackEnd/
+# Build context: BackEnd/
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+COPY BuildingBlocks/Samagra.Contracts/Samagra.Contracts.csproj BuildingBlocks/Samagra.Contracts/
 COPY Services/Payment/Payment.API/Payment.API.csproj Services/Payment/Payment.API/
 RUN dotnet restore Services/Payment/Payment.API/Payment.API.csproj
 
+COPY BuildingBlocks/Samagra.Contracts/ BuildingBlocks/Samagra.Contracts/
 COPY Services/Payment/Payment.API/ Services/Payment/Payment.API/
 RUN dotnet publish Services/Payment/Payment.API/Payment.API.csproj -c Release -o /app/publish
 
@@ -14,11 +16,3 @@ COPY --from=build /app/publish .
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Payment.API.dll"]
-
-
-
-
-
-
-
-

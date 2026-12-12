@@ -3,11 +3,10 @@
 // The service boots, validates the monolith's JWT cookie, answers /health, and
 // owns its own payments database. Shipping.API/Program.cs wala hi dhancha.
 //
-// Migrations jaan boojh kar nahi hain: SamagraPayments naya database hai aur
-// Development mein EnsureCreated() se ban jaata hai. Isliye `dotnet ef` is
-// service par chalane ki zaroorat nahi — aur EnsureCreated aur migrations saath
-// mein mix nahi karte, to baad mein migrations chahiye hon to pehle ye database
-// drop karna padega.
+// Schema EF migrations ka hai — Data/Migrations/ mein, aur
+// `dotnet ef database update` se apply hota hai. Pehle yahan EnsureCreated()
+// tha, par woh Production mein chalta hi nahi aur baad mein column add karne
+// par database drop karna padta; migrations dono theek kar deti hain.
 
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,6 +36,13 @@ var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOption
 
 if (string.IsNullOrWhiteSpace(jwt.SigningKey))
     throw new InvalidOperationException("Jwt:SigningKey is required and must match the monolith's.");
+
+// Placeholder bhi reject karo. 32 char se lamba hone se woh har check paas kar
+// jaata tha, aur jo bhi repo padh le woh apna hi Admin token sign kar sakta tha.
+if (jwt.SigningKey.StartsWith("REPLACE_WITH", StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException(
+        "Jwt:SigningKey is still the placeholder. Supply the monolith's key via " +
+        "Jwt__SigningKey or user-secrets.");
 
 builder.Services
     .AddOptions<JwtOptions>()
@@ -77,47 +83,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 // ── CORS ──────────────────────────────────────────────────────────────────
-// Matches the monolith's AllowReact: credentials are required for the cookie.
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowReact", policy =>
-    {
-        policy.WithOrigins("http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
-    });
-});
-
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+ 
+builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+// /health sach-much database ko chhoota hai (CanConnectAsync) — DB down ho to
+// 503 aata hai, hardcoded "ok" nahi.
+builder.Services.AddHealthChecks().AddDbContextCheck<PaymentDbContext>();
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-
-    // Migrations ke bajaye: database na ho to schema yahin ban jaata hai.
-    // Production mein ye nahi chalta — wahan database pehle se bana hota hai.
-    using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<PaymentDbContext>().Database.EnsureCreated();
+    app.MapOpenApi();
 }
-
-app.UseCors("AllowReact");
+ 
 app.UseAuthentication();
 app.UseAuthorization();
 
 // Anonymous on purpose: used by compose/health checks, carries no data.
-app.MapGet("/health", () => Results.Ok(new
-{
-    service = "payment",
-    status = "ok",
-    utc = DateTime.UtcNow
-}));
+// Authorized group ke bahar hai — isse aise hi rakhna.
+app.MapHealthChecks("/health");
 
 // POST /api/payments, GET /api/payments/{id} — dono [Authorize].
 app.MapPaymentEndpoints();
