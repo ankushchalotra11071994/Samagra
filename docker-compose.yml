@@ -35,6 +35,18 @@ services:
     ports:
       - "6379:6379"
 
+  # 5672 = AMQP (the apps connect here), 15672 = management UI
+  # (http://localhost:15672, guest/guest).
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: samagra-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
 volumes:
   sqlserver-data:
   pgvector-data:
+  rabbitmq-data:
