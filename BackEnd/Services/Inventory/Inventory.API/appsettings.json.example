@@ -1,0 +1,14 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+
+  "ConnectionStrings": {
+    "//": "Inventory owns this database. It must NOT be SamagraDb.",
+    "Inventory": "Server=localhost,1433;Database=SamagraInventory;User Id=sa;Password=<sql-password>;TrustServerCertificate=True"
+  }
+}
