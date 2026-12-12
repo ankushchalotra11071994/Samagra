@@ -1,4 +1,12 @@
 <Solution>
+  <Folder Name="/Services/Inventory/">
+    <Project Path="Services/Inventory/Inventory.API/Inventory.API.csproj" />
+    <Project Path="Services/Inventory/Inventory.Tests/Inventory.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Services/Payment/">
+    <Project Path="Services/Payment/Payment.API/Payment.API.csproj" />
+    <Project Path="Services/Payment/Payment.Tests/Payment.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Samagra.Application.Tests/Samagra.Application.Tests.csproj" />
     <Project Path="tests/Shipping.Tests/Shipping.Tests.csproj" />
@@ -17,3 +25,4 @@
   <Project Path="Samagra.Functions/Samagra.Functions.csproj" />
   <Project Path="Samagra.Infrastructure/Samagra.Infrastructure.csproj" />
 </Solution>
+ 
