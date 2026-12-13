@@ -6,6 +6,8 @@ COPY Samagra.Application/Samagra.Application.csproj Samagra.Application/
 COPY Samagra.Domain/Samagra.Domain.csproj Samagra.Domain/
 COPY Samagra.Infrastructure/Samagra.Infrastructure.csproj Samagra.Infrastructure/
 COPY Samagra.AI/Samagra.AI.csproj Samagra.AI/
+COPY BuildingBlocks/Samagra.Contracts/Samagra.Contracts.csproj BuildingBlocks/Samagra.Contracts/
+COPY BuildingBlocks/Samagra.Messaging/Samagra.Messaging.csproj BuildingBlocks/Samagra.Messaging/
 RUN dotnet restore Samagra.API/Samagra.API.csproj
 
 COPY . .

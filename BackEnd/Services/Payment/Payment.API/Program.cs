@@ -15,6 +15,9 @@ using Microsoft.IdentityModel.Tokens;
 using Payment.API.Auth;
 using Payment.API.Data;
 using Payment.API.Endpoints;
+using Payment.API.Messaging;
+using Samagra.Contracts.Orders;
+using Samagra.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -89,6 +92,14 @@ builder.Services.AddProblemDetails();
 // /health sach-much database ko chhoota hai (CanConnectAsync) — DB down ho to
 // 503 aata hai, hardcoded "ok" nahi.
 builder.Services.AddHealthChecks().AddDbContextCheck<PaymentDbContext>();
+
+// ── Messaging ─────────────────────────────────────────────────────────────
+// Monolith OrderPlaced ko samagra.events par bhejta hai; yeh service usko apni
+// durable queue "payment.order-placed" par sunti hai. Part A mein handler sirf
+// log karta hai. Broker band ho to consumer retry karta rehta hai, service
+// marti nahi — /health phir bhi jawab deta hai.
+builder.Services.AddRabbitMqMessaging(builder.Configuration);
+builder.Services.AddSubscriber<OrderPlaced, OrderPlacedHandler>(serviceName: "payment");
 
 var app = builder.Build();
 

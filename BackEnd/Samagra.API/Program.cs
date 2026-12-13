@@ -12,6 +12,7 @@ using Samagra.Infrastructure.Identity;
 using Samagra.Infrastructure.Repositories;
 using Samagra.Infrastructure.Reviews;
 using Samagra.AI;
+using Samagra.Messaging;
 using Samagra.API.ExceptionHandlers; 
 using Samagra.API.Middleware;
 using samagra.API.Filters;
@@ -155,6 +156,12 @@ builder.Services.AddHybridCache(options =>
 builder.Services.AddOutputCache();
 builder.Services.AddBulkImport(builder.Configuration);
 builder.Services.AddAiServices(builder.Configuration);
+
+// RabbitMQ publisher. OrdersController isse OrderPlaced bhejta hai; Payment
+// usko apni queue par sunta hai. Options ValidateOnStart ke saath bind hote
+// hain, to RabbitMq section na ho to startup saaf error ke saath rukta hai.
+builder.Services.AddRabbitMqMessaging(builder.Configuration);
+
 builder.Services.AddExceptionHandler<UnsafeInputExceptionHandler>();
 builder.Services.AddExceptionHandler<AiBudgetExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();   // catch-all, सबसे आखिर में

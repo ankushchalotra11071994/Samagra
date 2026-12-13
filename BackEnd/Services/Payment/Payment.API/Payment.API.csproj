@@ -23,6 +23,7 @@
          Deliberately no reference to Samagra.Infrastructure/Application/Domain —
          this service owns its own database and its own types. -->
     <ProjectReference Include="..\..\..\BuildingBlocks\Samagra.Contracts\Samagra.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Samagra.Messaging\Samagra.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

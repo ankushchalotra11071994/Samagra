@@ -13,6 +13,7 @@
   </Folder>
   <Folder Name="/BuildingBlocks/">
     <Project Path="BuildingBlocks/Samagra.Contracts/Samagra.Contracts.csproj" />
+    <Project Path="BuildingBlocks/Samagra.Messaging/Samagra.Messaging.csproj" />
   </Folder>
   <Folder Name="/Services/">
     <Project Path="Services/Shipping/Shipping.API/Shipping.API.csproj" />

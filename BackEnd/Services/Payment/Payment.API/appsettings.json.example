@@ -12,6 +12,14 @@
     "Payment": "Server=localhost,1433;Database=SamagraPayments;User Id=sa;Password=<sql-password>;TrustServerCertificate=True"
   },
 
+  "RabbitMq": {
+    "//": "Local broker from docker-compose (samagra-rabbitmq). UI at http://localhost:15672.",
+    "Host": "localhost",
+    "Port": 5672,
+    "UserName": "guest",
+    "Password": "<rabbitmq-password>"
+  },
+
   "Jwt": {
     "//": "Must match the monolith's Jwt section exactly, or its cookies won't validate here.",
     "Issuer": "samagra",
