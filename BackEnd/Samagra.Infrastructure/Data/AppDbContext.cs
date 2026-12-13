@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Samagra.Domain.Entities;
 using Samagra.Infrastructure.Identity;
+using Samagra.Outbox;
 
 namespace Samagra.Infrastructure.Data;
 
@@ -40,5 +41,9 @@ public DbSet<AiUsage> AiUsages => Set<AiUsage>();
         base.OnModelCreating(modelBuilder);   // REQUIRED — builds the Identity tables
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Outbox table — mapping doosri assembly mein hai, isliye
+        // ApplyConfigurationsFromAssembly se nahi milti; alag se lagani padti hai.
+        modelBuilder.ApplyOutbox();
     }
 }

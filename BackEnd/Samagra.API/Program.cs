@@ -13,6 +13,7 @@ using Samagra.Infrastructure.Repositories;
 using Samagra.Infrastructure.Reviews;
 using Samagra.AI;
 using Samagra.Messaging;
+using Samagra.Outbox;
 using Samagra.API.ExceptionHandlers; 
 using Samagra.API.Middleware;
 using samagra.API.Filters;
@@ -161,6 +162,11 @@ builder.Services.AddAiServices(builder.Configuration);
 // usko apni queue par sunta hai. Options ValidateOnStart ke saath bind hote
 // hain, to RabbitMq section na ho to startup saaf error ke saath rukta hai.
 builder.Services.AddRabbitMqMessaging(builder.Configuration);
+
+// Transactional outbox. OrdersController ab seedha publish nahi karta — event
+// order ke saath hi commit hota hai aur yeh background publisher use RabbitMQ
+// tak pahunchata hai, jab tak broker le na le.
+builder.Services.AddOutbox<AppDbContext>(builder.Configuration);
 
 builder.Services.AddExceptionHandler<UnsafeInputExceptionHandler>();
 builder.Services.AddExceptionHandler<AiBudgetExceptionHandler>();

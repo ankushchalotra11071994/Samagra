@@ -7,13 +7,17 @@
 // Contracts mein koi common interface nahi hai (woh records-only project hai,
 // jaanbujh ke), isliye reflection — par PropertyInfo har type ke liye ek baar
 // dhoondha jaata hai aur cache ho jaata hai, har publish par nahi.
+//
+// Public isliye hai (pehle internal tha) ki Samagra.Outbox bhi isi tarah EventId
+// nikalta hai — wahan woh outbox row ki primary key banta hai. Ek hi jagah se
+// padhne se publish ki MessageId aur outbox ki Id kabhi alag nahi ho sakti.
 
 using System.Collections.Concurrent;
 using System.Reflection;
 
 namespace Samagra.Messaging;
 
-internal static class EventIdAccessor
+public static class EventIdAccessor
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo?> Cache = new();
 

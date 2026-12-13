@@ -14,6 +14,7 @@
   <Folder Name="/BuildingBlocks/">
     <Project Path="BuildingBlocks/Samagra.Contracts/Samagra.Contracts.csproj" />
     <Project Path="BuildingBlocks/Samagra.Messaging/Samagra.Messaging.csproj" />
+    <Project Path="BuildingBlocks/Samagra.Outbox/Samagra.Outbox.csproj" />
   </Folder>
   <Folder Name="/Services/">
     <Project Path="Services/Shipping/Shipping.API/Shipping.API.csproj" />

@@ -30,18 +30,35 @@ public sealed class RabbitMqMessageBus : IMessageBus, IAsyncDisposable
         _logger     = logger;
     }
 
-    public async Task PublishAsync<T>(T message, CancellationToken ct = default) where T : class
+    public Task PublishAsync<T>(T message, CancellationToken ct = default) where T : class
     {
-        var routingKey = MessagingTopology.RoutingKeyFor<T>();
-        var messageId  = EventIdAccessor.Of(message);
-        var body       = JsonSerializer.SerializeToUtf8Bytes(message);
+        // Yahan sirf "T ko bytes aur routing key mein badlo" hota hai; asli
+        // publish PublishRawAsync karta hai, taaki outbox wala raw path aur yeh
+        // path ek hi ho aur properties kabhi alag na ho jaayein.
+        return PublishRawAsync(
+            MessagingTopology.RoutingKeyFor<T>(),
+            JsonSerializer.SerializeToUtf8Bytes(message),
+            EventIdAccessor.Of(message) ?? string.Empty,
+            ct);
+    }
+
+    public async Task PublishRawAsync(
+        string routingKey,
+        ReadOnlyMemory<byte> body,
+        string messageId,
+        CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(routingKey);
 
         var properties = new BasicProperties
         {
             Persistent  = true,
             ContentType = "application/json",
             Type        = routingKey,
-            MessageId   = messageId
+
+            // Khali string MessageId broker UI mein bekaar dikhti hai; jis event
+            // mein EventId nahi tha uske liye pehle bhi null hi jaata tha.
+            MessageId   = string.IsNullOrEmpty(messageId) ? null : messageId
         };
 
         var channel = await GetChannelAsync(ct);

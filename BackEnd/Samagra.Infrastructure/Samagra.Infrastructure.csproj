@@ -3,6 +3,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Samagra.Application\Samagra.Application.csproj" />
     <ProjectReference Include="..\Samagra.Domain\Samagra.Domain.csproj" />
+    <!-- AppDbContext OutboxMessages table map karta hai (modelBuilder.ApplyOutbox()),
+         isliye yeh reference yahan chahiye — migration bhi isi project mein banti hai. -->
+    <ProjectReference Include="..\BuildingBlocks\Samagra.Outbox\Samagra.Outbox.csproj" />
   </ItemGroup>
 
   <ItemGroup>

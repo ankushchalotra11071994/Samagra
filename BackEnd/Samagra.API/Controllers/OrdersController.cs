@@ -8,7 +8,7 @@ using Samagra.Application.Interfaces;
 using Samagra.Contracts.Orders;
 using Samagra.Domain.Entities;
 using Samagra.Infrastructure.Data;
-using Samagra.Messaging;
+using Samagra.Outbox;
 
 namespace Samagra.API.Controllers;
 
@@ -19,19 +19,16 @@ public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IAddressRepository _addresses;
-    private readonly IMessageBus _bus;
-    private readonly ILogger<OrdersController> _logger;
+    private readonly IEventOutbox _outbox;
 
     public OrdersController(
         AppDbContext db,
         IAddressRepository addresses,
-        IMessageBus bus,
-        ILogger<OrdersController> logger)
+        IEventOutbox outbox)
     {
         _db = db;
         _addresses = addresses;
-        _bus = bus;
-        _logger = logger;
+        _outbox = outbox;
     }
 
     // Same pattern as Samagra.AI/Tools/OrderTools — the user id comes from the
@@ -130,31 +127,20 @@ public class OrdersController : ControllerBase
         };
 
         _db.Orders.Add(order);
+
+        // Outbox: event commits with the order; OutboxPublisher sends it to RabbitMQ.
+        _outbox.Add(new OrderPlaced(
+            EventId:     Guid.NewGuid(),
+            OrderId:     order.Id,
+            BuyerId:     userId,
+            TotalAmount: order.TotalAmount,
+            Items:       orderItems
+                .Select(i => new OrderLineItem(i.ProductId, i.Quantity, i.UnitPrice))
+                .ToList(),
+            OccurredAt:  DateTime.UtcNow));
+
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
-
-        // KNOWN RISK (dual write): order is committed but publish can fail -> event lost.
-        // Fixed in the next phase with the Outbox pattern.
-        //
-        // Isliye publish try/catch mein hai: buyer ka order ban gaya hai, usko
-        // 500 dena galat hoga sirf isliye ki broker down hai. Event gum hone ka
-        // nishaan log mein rehta hai.
-        try
-        {
-            await _bus.PublishAsync(new OrderPlaced(
-                EventId:     Guid.NewGuid(),
-                OrderId:     order.Id,
-                BuyerId:     userId,
-                TotalAmount: order.TotalAmount,
-                Items:       orderItems
-                    .Select(i => new OrderLineItem(i.ProductId, i.Quantity, i.UnitPrice))
-                    .ToList(),
-                OccurredAt:  DateTime.UtcNow));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Order {OrderId} committed but OrderPlaced publish failed", order.Id);
-        }
 
         return Ok(new
         {

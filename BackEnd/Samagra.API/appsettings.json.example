@@ -45,6 +45,15 @@
     "Password": "<rabbitmq-password>"
   },
 
+  "Outbox": {
+    "//": "OrderPlaced pehle OutboxMessages table mein order ke saath commit hota hai; yeh background publisher use RabbitMQ par bhejta hai. Defaults hi theek hain.",
+    "PollingIntervalSeconds": 2,
+    "BatchSize": 20,
+    "LeaseSeconds": 30,
+    "MaxAttempts": 10,
+    "RetentionDays": 7
+  },
+
   "Messaging": {
     "//": "Shipping service queues. The monolith publishes the first two and consumes the last two.",
     "OrderConfirmedQueue": "order-confirmed",

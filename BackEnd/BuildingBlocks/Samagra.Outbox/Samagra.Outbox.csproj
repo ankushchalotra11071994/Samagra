@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Transactional outbox: the event row commits in the SAME transaction as the
+       business data, and a background publisher pushes it to the broker afterwards,
+       retrying until the broker accepts it.
+       Isse dual write khatam ho jaata hai — pehle commit hota tha, phir publish, aur
+       beech mein broker gir jaaye to event hamesha ke liye gum.
+       Guarantee: at-least-once. Duplicates possible hain; unhe consumer side ka
+       inbox sambhaalega (abhi nahi bana).
+       Kisi bhi service ke liye reusable: EF Core + SQL Server ke alawa yahan kuch
+       service-specific nahi hai. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Samagra.Messaging\Samagra.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>
